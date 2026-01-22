@@ -1,0 +1,19 @@
+#root {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: #d0cbd4;
+  margin: 0 auto;
+  padding: 1%;
+  text-align: center;
+  align-content: center;
+  background-color: #151416;
+}
+
+.mantine-Grid-col  {
+  background-color: #1d1b1f;
+  border: solid rgb(0, 0, 0) 1px;
+  touch-action: none;
+  align-content: center;
+  justify-content: center;
+}
