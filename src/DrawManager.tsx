@@ -1,3 +1,4 @@
+import { TextInput } from '@mantine/core';
 import * as pixi from 'pixi.js';
 
 class DrawManager {
@@ -106,11 +107,37 @@ class DrawManager {
     }
 
     // this is what actually "draws" the brush stroke atm, prob make a brush class to handle width, opacity, shape, etc
-    private onMouseMove(event: pixi.FederatedPointerEvent) {
+    private async onMouseMove(event: pixi.FederatedPointerEvent) {
         if (this.isDrawing == false || this.currentStroke == null) return;
 
-        this.currentStroke.lineTo(event.global.x, event.global.y).stroke({width: 10, color:'#110e16', cap: 'square', join: 'round'});
-        // this.currentStroke.stroke({width: 20, color: '#2a59c0'});
+        const brushTexture = await pixi.Assets.load('src/assets/flowerTexture.png');
+        const brushSprite = new pixi.Sprite(brushTexture);
+        
+        this.currentStroke.setStrokeStyle({
+            width: 20,
+            texture: brushTexture,
+            color: '#e27474',
+            alpha: 1,
+            join: 'round',
+            cap: 'round',
+            matrix: new pixi.Matrix()
+        });
+
+        this.currentStroke.lineTo(event.global.x, event.global.y).stroke();
+
+        // const brushParticle = new pixi.Particle({
+        //     texture: brushTexture,
+        //     tint: '#be4c4c'
+
+        // });
+        // brushSprite.anchor.set(0.5);
+        // brushSprite.tint = '#be4c4c';
+        // brushSprite.setSize(30);
+        
+        // this.currentStroke.lineTo(event.global.x, event.global.y).addChild(brushSprite);
+        // brushSprite.position.set(event.global.x, event.global.y);
+        //.stroke({width: 20, cap: 'square', join: 'round'});
+
     }
 
     private onMouseUp() {
