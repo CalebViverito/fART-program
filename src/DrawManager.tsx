@@ -3,22 +3,26 @@ import * as pixi from 'pixi.js';
 
 class DrawManager {
     private app: pixi.Application;
-    private undoStack: pixi.Graphics[];
-    private redoStack: pixi.Graphics[];
+    private undoStack: pixi.Container[];
+    private redoStack: pixi.Container[];
     private maxUndoSteps: number;
+    private lastPosition: pixi.Point;
 
     private baseLayer: pixi.Texture;
     private baseSprite: pixi.Sprite;
     private drawingContainer: pixi.Container;
 
-    private currentStroke: pixi.Graphics | null = null;
+    private currentStroke: pixi.Container| null = null;
     private isDrawing = false;
+
+    private brushShape: pixi.Texture | null = null;;
 
     constructor(pixiApp: pixi.Application, maxUndoSteps: number = 10) {
         this.app = pixiApp;
         this.undoStack = [];
         this.redoStack = [];
         this.maxUndoSteps = maxUndoSteps;
+        this.lastPosition = new pixi.Point();
 
         this.baseLayer = pixi.RenderTexture.create({
             width: this.app.screen.width,
@@ -32,8 +36,12 @@ class DrawManager {
         this.initMouseEvents();
     }
 
+    async init() {
+        this.brushShape = await pixi.Assets.load('src/assets/fartShape.png');
+    }
+
     // UNDO/REDO HANDLING
-    private addOperation(graphics: pixi.Graphics) {
+    private addOperation(graphics: pixi.Container) {
         this.redoStack = [];
         this.undoStack.push(graphics);
 
@@ -100,44 +108,38 @@ class DrawManager {
 
     private onMouseDown(event: pixi.FederatedPointerEvent) {
         this.isDrawing = true;
+        this.lastPosition.set(event.global.x, event.global.y);
 
-        this.currentStroke = new pixi.Graphics();
-        this.currentStroke.moveTo(event.global.x, event.global.y);
+        this.currentStroke = new pixi.Container();
         this.drawingContainer.addChild(this.currentStroke);
     }
 
     // this is what actually "draws" the brush stroke atm, prob make a brush class to handle width, opacity, shape, etc
-    private async onMouseMove(event: pixi.FederatedPointerEvent) {
-        if (this.isDrawing == false || this.currentStroke == null) return;
+    private onMouseMove(event: pixi.FederatedPointerEvent) {
+        if (this.isDrawing == false || this.currentStroke == null || this.brushShape == null) return;
 
-        const brushTexture = await pixi.Assets.load('src/assets/flowerTexture.png');
-        const brushSprite = new pixi.Sprite(brushTexture);
-        
-        this.currentStroke.setStrokeStyle({
-            width: 20,
-            texture: brushTexture,
-            color: '#e27474',
-            alpha: 1,
-            join: 'round',
-            cap: 'round',
-            matrix: new pixi.Matrix()
-        });
+        const currPosition = event.global;
+        const dx = currPosition.x - this.lastPosition.x;
+        const dy = currPosition.y - this.lastPosition.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
 
-        this.currentStroke.lineTo(event.global.x, event.global.y).stroke();
+        const gap = 1;
+        const numStamps = Math.ceil(distance / gap);
 
-        // const brushParticle = new pixi.Particle({
-        //     texture: brushTexture,
-        //     tint: '#be4c4c'
+        for (let i = 0; i <= numStamps; i++) {
+            const t = i / numStamps;
+            const x = this.lastPosition.x + dx * t;
+            const y = this.lastPosition.y + dy * t;
+            
+            const brushSprite = new pixi.Sprite(this.brushShape);
+            brushSprite.anchor.set(0.5);
+            brushSprite.tint = 0x1d1414;
+            brushSprite.scale.set(0.1);
+            brushSprite.position.set(x, y);
 
-        // });
-        // brushSprite.anchor.set(0.5);
-        // brushSprite.tint = '#be4c4c';
-        // brushSprite.setSize(30);
-        
-        // this.currentStroke.lineTo(event.global.x, event.global.y).addChild(brushSprite);
-        // brushSprite.position.set(event.global.x, event.global.y);
-        //.stroke({width: 20, cap: 'square', join: 'round'});
-
+            this.currentStroke.addChild(brushSprite);
+        }
+        this.lastPosition.set(currPosition.x, currPosition.y);
     }
 
     private onMouseUp() {

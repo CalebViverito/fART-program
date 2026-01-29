@@ -31,6 +31,7 @@ function PixiCanvas({ drawerRef }: PixiCanvasProps) {
 
                 pixiContainer.current!.appendChild(app.canvas);
                 drawerRef.current = new DrawManager(app);
+                drawerRef.current.init();
             };
 
             initPixi();
