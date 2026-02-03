@@ -13,6 +13,7 @@ class DrawManager {
     private drawingContainer: pixi.Container;
 
     private currentStroke: pixi.Container| null = null;
+    private combinedStrokeSprite: pixi.Sprite;
     private isDrawing = false;
 
     private brushShape: pixi.Texture | null = null;;
@@ -31,6 +32,7 @@ class DrawManager {
         this.baseSprite = new pixi.Sprite(this.baseLayer);
 
         this.drawingContainer = new pixi.Container();
+        this.combinedStrokeSprite = new pixi.Sprite();
         
         this.app.stage.addChild(this.drawingContainer);
         this.initMouseEvents();
@@ -41,14 +43,15 @@ class DrawManager {
     }
 
     // UNDO/REDO HANDLING
-    private addOperation(graphics: pixi.Container) {
+    private addOperation(graphics: pixi.Sprite) {
         this.redoStack = [];
-        this.undoStack.push(graphics);
 
+        const spriteContainer = new pixi.Container();
+        spriteContainer.addChild(graphics);
+        this.undoStack.push(spriteContainer);
         if (this.undoStack.length > this.maxUndoSteps) {
             this.flattenOldestUndo();
         }
-
     }
 
     private flattenOldestUndo() {
@@ -112,6 +115,7 @@ class DrawManager {
 
         this.currentStroke = new pixi.Container();
         this.drawingContainer.addChild(this.currentStroke);
+        this.drawingContainer.addChild(this.combinedStrokeSprite);
     }
 
     // this is what actually "draws" the brush stroke atm, prob make a brush class to handle width, opacity, shape, etc
@@ -126,19 +130,38 @@ class DrawManager {
         const gap = 1;
         const numStamps = Math.ceil(distance / gap);
 
+        // for (let i = 0; i <= numStamps; i++) {
+        //     const t = i / numStamps;
+        //     const x = this.lastPosition.x + dx * t;
+        //     const y = this.lastPosition.y + dy * t;
+            
+        //     const brushSprite = new pixi.Sprite(this.brushShape);
+        //     brushSprite.anchor.set(0.5);
+        //     brushSprite.tint = 0x1d1414;
+        //     brushSprite.scale.set(0.05);
+        //     brushSprite.position.set(x, y);
+
+        //     this.currentStroke.addChild(brushSprite);
+        // }
+
         for (let i = 0; i <= numStamps; i++) {
             const t = i / numStamps;
             const x = this.lastPosition.x + dx * t;
             const y = this.lastPosition.y + dy * t;
-            
+
             const brushSprite = new pixi.Sprite(this.brushShape);
             brushSprite.anchor.set(0.5);
-            brushSprite.tint = 0x1d1414;
-            brushSprite.scale.set(0.1);
+            brushSprite.tint = `rgb(${i + 1},0,100)`;
+            brushSprite.scale.set(0.05);
             brushSprite.position.set(x, y);
 
             this.currentStroke.addChild(brushSprite);
         }
+
+        // this.app.stage.addChild(this.combinedStrokeSprite)
+        // this.currentStroke.destroy({children: true});
+        // this.currentStroke = new pixi.Container();
+
         this.lastPosition.set(currPosition.x, currPosition.y);
     }
 
@@ -146,7 +169,19 @@ class DrawManager {
         if (this.isDrawing == false || this.currentStroke == null) return;
 
         this.isDrawing = false;
-        this.addOperation(this.currentStroke);
+        const combinedTexture = this.app.renderer.generateTexture(this.currentStroke);
+        this.combinedStrokeSprite.texture = combinedTexture;
+
+        // if you set currentstroke's position to combinedstrokesprite it technically counts as
+        // (0,0) on the drawingcontainer since it's the sprites themselves that change positions
+        // prob just save the stroke's initial position and set the combinedSprite there.
+        // find way to keep combined sprite rendered after a currenstroke is done w/o
+        // having to press redo
+        this.combinedStrokeSprite.position.set(this.lastPosition.x, this.lastPosition.y);
+        this.currentStroke.destroy({children: true});
+        this.currentStroke = new pixi.Container();
+
+        this.addOperation(this.combinedStrokeSprite);
         this.currentStroke = null;
     }
 }

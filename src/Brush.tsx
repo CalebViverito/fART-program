@@ -6,11 +6,11 @@ class Brush {
     private startOpacity: number;
     private endOpacity: number;
 
-    constructor () {
-        this.size = 10;
+    constructor (size: number, shape: string, opacity: number) {
+        this.size = size;
         this.color = '#ffffff';
-        this.shape = 'round';
-        this.opacity = 100;
+        this.shape = shape;
+        this.opacity = opacity;
         this.startOpacity = 100;
         this.endOpacity = 100;
     }
